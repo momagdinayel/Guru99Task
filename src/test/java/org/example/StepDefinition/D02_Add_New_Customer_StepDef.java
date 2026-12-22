@@ -13,8 +13,9 @@ public class D02_Add_New_Customer_StepDef {
     @Given("user navigated to add customer page")
     public void addCustomerPage()
     {
-
+        Hooks.dismissAdOverlays();
         driver.findElement(a.getAddCustomerButton()).click();
+        Hooks.dismissAdOverlays();
     }
     @And("enter valid customer name{string}, gender{string}, date of birth{string} ,enter address{string}, city{string}, enter state{string}, enter pin{string}, enter mobile number{string}")
     public void enterValidData(String name,String gender,String date, String address,String city,String state,String pin,String mobile)
@@ -70,7 +71,7 @@ public class D02_Add_New_Customer_StepDef {
     {
         SoftAssert soft=new SoftAssert();
         String expected="Customer added";
-        String actual=driver.switchTo().alert().getText();
+        String actual=Hooks.waitForAlert().getText();
         soft.assertTrue(actual.contains(expected),"The customer was not added !");
     }
     @Then("new customer is not added")
@@ -78,7 +79,7 @@ public class D02_Add_New_Customer_StepDef {
     {
         SoftAssert soft=new SoftAssert();
         String expected="please fill all fields";
-        String actual=driver.switchTo().alert().getText();
+        String actual=Hooks.waitForAlert().getText();
         soft.assertTrue(actual.contains(expected));
     }
 }

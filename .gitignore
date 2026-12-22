@@ -1,0 +1,29 @@
+# Build output
+target/
+bin/
+build/
+out/
+
+# Test reports (generated on every run)
+test-output/
+reports/
+allure-results/
+allure-report/
+
+# IDEs
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
+
+# Driver binaries (Selenium Manager downloads them)
+chromedriver*
+msedgedriver*
+geckodriver*
+
+# OS
+.DS_Store

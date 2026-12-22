@@ -5,7 +5,7 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import org.example.Pages.P01_Login_Page;
 import org.testng.asserts.SoftAssert;
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 import static org.example.StepDefinition.Hooks.driver;
 
 public class D01_Login_StepDef {
@@ -14,19 +14,27 @@ public class D01_Login_StepDef {
     public void get_home_page()
     {
         driver.get("https://www.demo.guru99.com/V4/index.php");
-        driver.manage().timeouts().implicitlyWait(4, TimeUnit.SECONDS);
+        driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(4));
+        Hooks.dismissAdOverlays();
     }
     @And("User enter valid user{string} and password{string}")
     public void valid_credentials(String user,String pass)
     {
-        driver.findElement(p.getUser_name()).sendKeys(user);
-        driver.findElement(p.getPassword()).sendKeys(pass);
+        // Guru99 demo accounts expire after 20 days. Pass a fresh one with
+        // -Dguru99.user=... -Dguru99.pass=... to override the values written in the feature file.
+        driver.findElement(p.getUser_name()).sendKeys(override("guru99.user",user));
+        driver.findElement(p.getPassword()).sendKeys(override("guru99.pass",pass));
+    }
+    private static String override(String property,String fallback)
+    {
+        String value=System.getProperty(property);
+        return (value==null || value.trim().isEmpty()) ? fallback : value.trim();
     }
     @And("User click Login")
     public void click_login()
     {
         driver.findElement(p.getLogin_button()).click();
-        driver.manage().timeouts().implicitlyWait(6, TimeUnit.SECONDS);
+        driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(6));
 
     }
     @Then("User could login successfully")
@@ -47,7 +55,7 @@ public class D01_Login_StepDef {
     public void login_fail()
     {
         SoftAssert soft=new SoftAssert();
-        String actual=driver.switchTo().alert().getText();
+        String actual=Hooks.waitForAlert().getText();
         String expected="User or Password is not valid";
         soft.assertTrue(actual.contains(expected));
     }
