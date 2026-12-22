@@ -1,0 +1,57 @@
+name: UI tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1" # weekly, catches changes on the Guru99 demo site
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Get a fresh Guru99 demo account
+        # Demo accounts expire after 20 days, so the credentials written in the feature files
+        # are stale. The demo site hands out a new one for any e-mail address.
+        run: |
+          loc=$(curl -s -o /dev/null -D - -X POST \
+            --data-urlencode "emailid=guru99-ci@example.com" \
+            --data-urlencode "btnLogin=Submit" \
+            https://demo.guru99.com/index.php | grep -i '^location' | tr -d '\r')
+          user=$(echo "$loc" | sed -E 's/.*uid=([^ &]+).*/\1/')
+          pass=$(echo "$loc" | sed -E 's/.*pass=([^ &]+).*/\1/')
+          [ -n "$user" ] && [ -n "$pass" ] || { echo "::error::Could not register a Guru99 demo account"; exit 1; }
+          echo "::add-mask::$pass"
+          echo "GURU99_USER=$user" >> "$GITHUB_ENV"
+          echo "GURU99_PASS=$pass" >> "$GITHUB_ENV"
+
+      - name: Run Cucumber scenarios (headless Chrome)
+        run: mvn -B verify -Dheadless=true -Dguru99.user="$GURU99_USER" -Dguru99.pass="$GURU99_PASS"
+
+      - name: Fail the job if any scenario failed
+        # surefire runs with testFailureIgnore=true so the HTML reports are always generated
+        run: |
+          f=target/surefire-reports/TEST-org.example.Runner.Runner.xml
+          grep -q 'failures="0"' "$f" && grep -q 'errors="0"' "$f" \
+            || { echo "::error::One or more scenarios failed - see the test-reports artifact"; exit 1; }
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            target/cucumberReports/
+            target/surefire-reports/
+          retention-days: 14
